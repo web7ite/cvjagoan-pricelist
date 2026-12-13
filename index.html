@@ -167,6 +167,15 @@ input:focus,select:focus{outline:2px solid #8eb2fa;border-color:#8eb2fa}
 .row.sv .name{font-size:14.5px;font-weight:750;color:var(--navy)}
 .row.sv.wide{grid-column:1/-1;align-items:center}
 @media(max-width:600px){.svc{grid-template-columns:1fr}}
+
+/* tombol pesan + countdown promo */
+.fab{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 22px 12px;white-space:nowrap}
+.fab-cd{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:600;color:#d6e4ff;font-variant-numeric:tabular-nums;letter-spacing:0}
+.fab-cd span{display:flex;align-items:center;gap:2px}
+.fab-cd b{min-width:22px;text-align:center;background:#ffffff26;color:#fff;border-radius:5px;padding:1px 3px;font-size:12px;font-weight:800;line-height:1.35}
+.fab-cd i{font-style:normal;font-weight:800;opacity:.6}
+.fab-tx{font-size:15px;font-weight:800;line-height:1}
+body{padding-bottom:100px}
 </style>
 </head>
 <body>
@@ -197,7 +206,7 @@ input:focus,select:focus{outline:2px solid #8eb2fa;border-color:#8eb2fa}
 
 <footer><b>CV JAGOAN</b> · Layanan CV, dokumen karier, dan portofolio</footer>
 
-<button class="btn fab" type="button" id="fab" data-open>Pesan Sekarang</button>
+<button class="btn fab" type="button" id="fab" data-open aria-label="Pesan Sekarang"><span class="fab-cd" aria-hidden="true">Promo berakhir dalam <span><b id="cdH">11</b><i>:</i><b id="cdM">00</b><i>:</i><b id="cdS">58</b></span></span><span class="fab-tx">Pesan Sekarang</span></button>
 
 <!-- form -->
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -276,6 +285,33 @@ var SATUAN_B=[
  {name:'LinkedIn / Jobstreet',vars:[{l:'Indonesia',s:'Indo',price:99000},{l:'Inggris',s:'Eng',price:119000}],choices:['LinkedIn','Jobstreet']},
  {name:'Portofolio',vars:[{l:'Indonesia',s:'Indo',price:109000,old:159000},{l:'Inggris',s:'Eng',price:139000,old:189000}],ex:'porto'}
 ];
+/* ===== HARGA HARI MINGGU (00:00-23:59 WIB) — tampil biasa, tanpa label ===== */
+function wibDay(){return new Date(Date.now()+7*36e5).getUTCDay();} // 0 = Minggu
+var MINGGU=wibDay()===0;
+var HARGA_MINGGU_SATUAN={ // [Indonesia, Inggris] atau satu harga
+  'CV ATS':[79000,95000],
+  'Surat Lamaran':[29000,39000],
+  'Cover Letter / Body Email':[24000,34000],
+  'Edit Pas Foto':19000,
+  'Gabung PDF':9000,
+  'LinkedIn / Jobstreet':[119000,139000],
+  'Portofolio':[139000,169000]
+};
+var HARGA_MINGGU_PAKET=[109000,199000,99000,159000,249000,199000]; // urut sama dengan PAKET
+if(MINGGU){
+  SATUAN_A.concat(SATUAN_B).forEach(function(i){
+    var h=HARGA_MINGGU_SATUAN[i.name];if(h==null)return;
+    if(i.vars)i.vars.forEach(function(v,k){if(v.price!==h[k]){v.price=h[k];delete v.old;}});
+    else if(i.price!==h){i.price=h;delete i.old;}
+  });
+  PAKET.forEach(function(p,k){p.price=HARGA_MINGGU_PAKET[k];});
+}
+/* kalau halaman masih terbuka saat pergantian hari Sabtu/Minggu/Senin, muat ulang supaya harga ikut berganti */
+setInterval(function(){
+  if((wibDay()===0)===MINGGU)return;
+  var m=document.querySelector('.modal');
+  if(!m||getComputedStyle(m).display==='none')location.reload();
+},30000);
 SATUAN_A.concat(SATUAN_B).forEach(function(i){if(i.vars)i.price=Math.min.apply(null,i.vars.map(function(v){return v.price;}));});
 
 var ALL=[]; // index -> item
@@ -495,6 +531,7 @@ form.addEventListener('submit',function(e){
     bad(f.lang,!!(it&&it.vars&&!f.lang.value))
   ];
   if(errs.some(Boolean)){var first=form.querySelector('.invalid');if(first)first.focus();return;}
+  if((wibDay()===0)!==MINGGU){location.reload();return;}
   var parts=[];if(it.vars)parts.push(f.lang.value);if(it.choices)parts.push(f.platform.value);
   var pesan=it.name+(parts.length?' ('+parts.join(', ')+')':'')+' — '+rp(curPrice(it));
   var lines=[
@@ -516,6 +553,24 @@ form.addEventListener('submit',function(e){
 });
 form.addEventListener('input',function(e){if(e.target.classList)e.target.classList.remove('invalid');});
 
+})();
+</script>
+<script>
+/* Countdown promo: berputar terus, tidak mengubah harga.
+   Durasi satu putaran, dihitung sejak pengunjung pertama buka halaman (disimpan di browser). */
+(function(){
+var DUR_JAM=11, DUR_MENIT=0, DUR_DETIK=58;
+var DUR=(DUR_JAM*3600+DUR_MENIT*60+DUR_DETIK)*1000, KEY='cvj_promo_start', now=Date.now(), start=0;
+try{start=+localStorage.getItem(KEY)||0;}catch(e){}
+if(!start||start>now){start=now;try{localStorage.setItem(KEY,String(start));}catch(e){}}
+var H=document.getElementById('cdH'),M=document.getElementById('cdM'),S=document.getElementById('cdS');
+if(!H)return;
+function p(n){return n<10?'0'+n:''+n;}
+function tick(){
+  var s=Math.ceil((DUR-((Date.now()-start)%DUR))/1000);
+  H.textContent=p(Math.floor(s/3600));M.textContent=p(Math.floor(s%3600/60));S.textContent=p(s%60);
+}
+tick();setInterval(tick,1000);
 })();
 </script>
 </body>
