@@ -2,6 +2,9 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#102d72">
 <meta name="description" content="Pricelist CV JAGOAN: CV ATS, dokumen lamaran, LinkedIn/Jobstreet, dan portofolio. Pilih paket, isi form, pesan via WhatsApp.">
@@ -206,7 +209,7 @@ body{padding-bottom:100px}
 
 <footer><b>CV JAGOAN</b> · Layanan CV, dokumen karier, dan portofolio</footer>
 
-<button class="btn fab" type="button" id="fab" data-open aria-label="Pesan Sekarang"><span class="fab-cd" aria-hidden="true">Promo berakhir dalam <span><b id="cdH">11</b><i>:</i><b id="cdM">00</b><i>:</i><b id="cdS">58</b></span></span><span class="fab-tx">Pesan Sekarang</span></button>
+<button class="btn fab" type="button" id="fab" data-open aria-label="Pesan Sekarang"><span class="fab-cd" aria-hidden="true">Promo berakhir dalam <span><b id="cdH">11</b><i>:</i><b id="cdM">58</b><i>:</i><b id="cdS">00</b></span></span><span class="fab-tx">Pesan Sekarang</span></button>
 
 <!-- form -->
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -306,6 +309,12 @@ if(MINGGU){
   });
   PAKET.forEach(function(p,k){p.price=HARGA_MINGGU_PAKET[k];});
 }
+/* halaman yang dipulihkan dari cache tombol Back / tab lama: muat ulang supaya harga segar */
+window.addEventListener('pageshow',function(e){if(e.persisted)location.reload();});
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState!=='visible'||(wibDay()===0)===MINGGU)return;
+  var m=document.querySelector('.modal');if(!m||getComputedStyle(m).display==='none')location.reload();
+});
 /* kalau halaman masih terbuka saat pergantian hari Sabtu/Minggu/Senin, muat ulang supaya harga ikut berganti */
 setInterval(function(){
   if((wibDay()===0)===MINGGU)return;
@@ -556,13 +565,13 @@ form.addEventListener('input',function(e){if(e.target.classList)e.target.classLi
 })();
 </script>
 <script>
-/* Countdown promo: berputar terus, tidak mengubah harga.
-   Durasi satu putaran, dihitung sejak pengunjung pertama buka halaman (disimpan di browser). */
 (function(){
-var DUR_JAM=11, DUR_MENIT=0, DUR_DETIK=58;
-var DUR=(DUR_JAM*3600+DUR_MENIT*60+DUR_DETIK)*1000, KEY='cvj_promo_start', now=Date.now(), start=0;
-try{start=+localStorage.getItem(KEY)||0;}catch(e){}
-if(!start||start>now){start=now;try{localStorage.setItem(KEY,String(start));}catch(e){}}
+/* Countdown promo: berputar terus, tidak mengubah harga.
+   Serentak untuk semua pengunjung & semua HP (dihitung dari titik acuan tetap, bukan dari kunjungan pertama). */
+var DUR_JAM=11, DUR_MENIT=58, DUR_DETIK=0;
+var DUR=(DUR_JAM*3600+DUR_MENIT*60+DUR_DETIK)*1000;
+var ACUAN=Date.UTC(2025,11,31,17,0,0); // 1 Jan 2026 00:00 WIB
+var start=ACUAN;
 var H=document.getElementById('cdH'),M=document.getElementById('cdM'),S=document.getElementById('cdS');
 if(!H)return;
 function p(n){return n<10?'0'+n:''+n;}
